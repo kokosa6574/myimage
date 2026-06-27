@@ -1,0 +1,738 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0F172A;--s1:#1E293B;--s2:#263348;--s3:#2D3C55;
+  --ac:#38BDF8;--ac2:#0EA5E9;--ok:#34D399;--warn:#FCD34D;
+  --pink:#F472B6;--txt:#F1F5F9;--txt2:#94A3B8;--txt3:#64748B;
+  --r:14px;--px:2px;--font:'Plus Jakarta Sans',system-ui,sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh}
+#app{max-width:500px;margin:0 auto;padding:12px 14px 80px}
+.screen{display:none}
+.screen.active{display:block;animation:popIn .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes starPop{0%{transform:scale(0) rotate(-20deg);opacity:0}60%{transform:scale(1.3) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes sparkle{0%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(0)}}
+@keyframes slidein{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.pxl{image-rendering:pixelated;image-rendering:crisp-edges}
+
+/* Pixel mascot via canvas — drawn in JS */
+.mascot-wrap{display:flex;justify-content:center;margin:4px 0 12px;position:relative}
+.mascot-canvas{image-rendering:pixelated;cursor:pointer}
+.speech-bubble{position:absolute;top:-10px;left:50%;transform:translateX(10px);background:#1E293B;border:2px solid var(--ac);border-radius:12px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--ac);white-space:nowrap;animation:popIn .3s ease;pointer-events:none}
+.speech-bubble::before{content:'';position:absolute;bottom:-8px;left:16px;border:4px solid transparent;border-top-color:var(--ac)}
+
+/* Top bar */
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 16px}
+.logo{font-size:16px;font-weight:800;color:var(--ac);letter-spacing:-0.5px;display:flex;align-items:center;gap:6px}
+.logo-px{display:inline-block;width:14px;height:14px;background:var(--ac);image-rendering:pixelated;box-shadow:2px 2px 0 var(--ac2)}
+.stat-row{display:flex;align-items:center;gap:6px}
+.stat-pill{background:var(--s1);border:1.5px solid var(--s3);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px}
+.stat-pill.fire{color:var(--warn);border-color:#4a3a00}
+.stat-pill.xp{color:var(--ok);border-color:#0d3a22}
+
+/* Pixel progress bar */
+.prog-wrap{margin-bottom:20px}
+.prog-label{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--txt3);margin-bottom:6px}
+.prog-track{height:10px;background:#1a2230;border:2px solid var(--s3);border-radius:0;position:relative;overflow:hidden}
+.prog-fill{height:100%;background:var(--ac);border-radius:0;transition:width .5s steps(20,end);position:relative}
+.prog-fill::after{content:'';position:absolute;right:0;top:0;bottom:0;width:3px;background:rgba(255,255,255,.6);animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.prog-stars{display:flex;gap:4px;justify-content:center;margin-top:6px}
+.star-px{width:14px;height:14px;display:inline-block}
+
+/* Hero banner */
+.hero{background:var(--s1);border:2px solid var(--s3);border-radius:0;padding:16px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(255,255,255,.015) 3px,rgba(255,255,255,.015) 4px);pointer-events:none}
+.hero-tag{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.hero-tag::before{content:'▶';font-size:8px}
+.hero-sentence{font-size:15px;font-weight:700;color:var(--txt);line-height:1.5;margin-bottom:4px;font-style:italic}
+.hero-sub{font-size:11px;color:var(--txt3)}
+
+/* Mission cards — pixel style */
+.mission-list{display:flex;flex-direction:column;gap:8px}
+.mcard{background:var(--s1);border:2px solid var(--s3);border-radius:0;padding:14px 16px;cursor:pointer;transition:border-color .15s;position:relative;overflow:hidden;display:flex;align-items:center;gap:12px}
+.mcard:hover:not(.locked){border-color:var(--ac);transform:translateX(2px)}
+.mcard.locked{opacity:.45;cursor:default}
+.mcard.done{border-color:var(--ok)}
+.mcard.active-card{border-color:var(--ac)}
+.mcard::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.mcard.done::after{background:var(--ok)}
+.mcard.active-card::after{background:var(--ac)}
+.mcard-icon{width:40px;height:40px;background:var(--s2);border:2px solid var(--s3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;position:relative}
+.pixel-dot{position:absolute;width:4px;height:4px;background:var(--ac);top:-2px;right:-2px}
+.mcard.done .pixel-dot{background:var(--ok)}
+.mcard-info{flex:1}
+.mcard-num{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--txt3)}
+.mcard-title{font-size:14px;font-weight:700;color:var(--txt);margin:1px 0}
+.mcard-sub{font-size:11px;color:var(--txt3)}
+.mcard-badge{width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--s2);border:2px solid var(--s3)}
+.mcard.done .mcard-badge{background:#0d2a1f;border-color:var(--ok)}
+.mcard.active-card .mcard-badge{background:#0c1f30;border-color:var(--ac)}
+
+/* Lesson */
+.lesson-header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.back-btn{width:34px;height:34px;background:var(--s1);border:2px solid var(--s3);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--txt2);font-size:16px;font-family:var(--font);transition:border-color .15s;flex-shrink:0}
+.back-btn:hover{border-color:var(--ac);color:var(--ac)}
+.lesson-prog-wrap{flex:1}
+.lesson-prog-track{height:8px;background:var(--s2);border:2px solid var(--s3)}
+.lesson-prog-fill{height:100%;background:var(--ac);transition:width .4s steps(10,end)}
+.step-lbl{font-size:10px;font-weight:700;letter-spacing:.5px;color:var(--txt3);margin-top:3px;text-align:right}
+
+/* Step card */
+.scard{background:var(--s1);border:2px solid var(--s3);padding:20px;margin-bottom:12px;position:relative}
+.scard-tag{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac);margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.scard-tag::before{content:'';display:inline-block;width:8px;height:8px;background:var(--ac)}
+.scard-sentence{font-size:22px;font-weight:800;color:var(--txt);line-height:1.3;margin-bottom:4px}
+.scard-zh{font-size:12px;color:var(--txt3);background:var(--s2);padding:5px 10px;display:inline-block;margin-bottom:14px;border-left:3px solid var(--ac)}
+.scard-hint{font-size:13px;color:var(--txt2);line-height:1.6}
+
+/* Word chips — pixel cards */
+.wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:10px 0 16px}
+.wchip{background:var(--s2);border:2px solid var(--s3);padding:10px 12px;cursor:pointer;transition:border-color .1s;text-align:center;position:relative}
+.wchip:hover{border-color:var(--ac)}
+.wchip.selected{border-color:var(--ac);background:#0c2233}
+.wchip.selected::before{content:'';position:absolute;top:-2px;left:-2px;right:-2px;bottom:-2px;border:2px solid var(--ac);opacity:.3;pointer-events:none}
+.wchip .en{font-size:13px;font-weight:700;color:var(--txt)}
+.wchip .zh{font-size:10px;color:var(--txt3);margin-top:2px}
+.wchip-ping{position:absolute;top:3px;right:3px;width:5px;height:5px;background:var(--ok);display:none}
+.wchip.selected .wchip-ping{display:block}
+
+/* Buttons */
+.btn{width:100%;padding:13px;border:2px solid;font-family:var(--font);font-size:14px;font-weight:800;cursor:pointer;letter-spacing:.3px;transition:transform .1s,background .1s;position:relative}
+.btn:active{transform:translateY(2px)}
+.btn-primary{background:var(--ac);color:#0F172A;border-color:var(--ac2)}
+.btn-primary::after{content:'';position:absolute;right:3px;bottom:3px;width:100%;height:100%;background:rgba(0,0,0,.25);z-index:-1}
+.btn-primary:hover{background:var(--ac2)}
+.btn-ok{background:#0d2a1f;color:var(--ok);border-color:var(--ok)}
+.btn-sec{background:var(--s2);color:var(--txt);border-color:var(--s3);margin-top:6px}
+.btn-sec:hover{border-color:var(--ac);color:var(--ac)}
+.btn-row{display:flex;gap:6px}
+.btn-row .btn{flex:1}
+
+/* Listen button */
+.listen-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--s2);border:2px solid var(--s3);padding:10px 16px;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:700;color:var(--txt2);width:100%;margin-bottom:8px;transition:border-color .1s}
+.listen-btn:hover{border-color:var(--ac);color:var(--ac)}
+.listen-btn.playing{border-color:var(--ac);color:var(--ac);background:#0c2233}
+
+/* Speak zone */
+.speak-zone{text-align:center;padding:8px 0 16px}
+.mic-outer{width:76px;height:76px;margin:0 auto 12px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center}
+.mic-px{width:56px;height:56px;background:var(--s2);border:3px solid var(--s3);display:flex;align-items:center;justify-content:center;font-size:26px;transition:border-color .2s,background .2s;image-rendering:pixelated}
+.mic-px.listening{background:#0c1e30;border-color:var(--ac)}
+.mic-px.done-mic{background:#0d2a1f;border-color:var(--ok)}
+.mic-corner{position:absolute;width:6px;height:6px;background:var(--s3)}
+.mic-corner.tl{top:0;left:0}
+.mic-corner.tr{top:0;right:0}
+.mic-corner.bl{bottom:0;left:0}
+.mic-corner.br{bottom:0;right:0}
+.mic-px.listening .mic-corner,.mic-px.done-mic .mic-corner{background:var(--ac)}
+.mic-px.done-mic .mic-corner{background:var(--ok)}
+.wave-row{display:flex;align-items:center;justify-content:center;gap:2px;height:20px;margin:4px 0 8px}
+.wbar{width:4px;background:var(--ac);height:3px;transition:height .08s step-end}
+.speak-lbl{font-size:12px;font-weight:700;color:var(--txt2)}
+.speak-fb{font-size:11px;color:var(--txt3);min-height:14px;margin-top:2px}
+
+/* Feedback card */
+.fb-card{padding:18px;margin-bottom:12px;text-align:center;border:2px solid;position:relative;overflow:hidden}
+.fb-card.good{background:#0d2a1f;border-color:var(--ok)}
+.fb-card.bad{background:#2a1010;border-color:#ef4444;animation:shake .4s ease}
+.fb-card-icon{font-size:32px;margin-bottom:6px;display:block}
+.fb-card-title{font-size:17px;font-weight:800;margin-bottom:3px}
+.fb-card.good .fb-card-title{color:var(--ok)}
+.fb-card.bad .fb-card-title{color:#ef4444}
+.fb-card-msg{font-size:12px;color:var(--txt2)}
+
+/* Stars burst */
+.stars-burst{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:999;display:none}
+.star-particle{position:absolute;font-size:16px;animation:flyUp .8s ease forwards}
+@keyframes flyUp{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(-80px) scale(0);opacity:0}}
+
+/* Completion */
+.completion{text-align:center;padding:16px 0}
+.completion-art{font-size:52px;animation:bounce 1s ease infinite;display:block;margin-bottom:12px}
+.completion-title{font-size:24px;font-weight:800;color:var(--txt);margin-bottom:6px}
+.completion-sub{font-size:13px;color:var(--txt2);margin-bottom:20px}
+.xp-pop{display:inline-flex;align-items:center;gap:6px;background:#0d2a1f;border:2px solid var(--ok);padding:8px 18px;font-size:16px;font-weight:800;color:var(--ok);margin-bottom:20px;animation:starPop .5s ease}
+
+/* Ordinal grid */
+.ord-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 14px}
+.ord-item{background:var(--s2);border:2px solid var(--s3);padding:10px 12px;cursor:pointer;transition:border-color .1s}
+.ord-item:hover{border-color:var(--ac)}
+.ord-n{font-size:22px;font-weight:800;color:var(--ac);font-family:monospace}
+.ord-w{font-size:12px;font-weight:700;color:var(--txt);margin:2px 0}
+.ord-zh{font-size:10px;color:var(--txt3)}
+
+/* Answer chip */
+.ans-chip{display:inline-block;background:var(--s2);border:2px dashed var(--ac);padding:3px 10px;font-size:12px;font-weight:700;color:var(--ac);margin:3px}
+
+/* Final sentence box */
+.final-box{background:var(--s2);border:2px solid var(--ac);padding:18px;text-align:center;margin:12px 0 16px}
+.final-txt{font-size:16px;font-weight:800;color:var(--txt);line-height:1.6;font-style:italic}
+
+/* Check-in */
+.ci-q{font-size:20px;font-weight:800;color:var(--txt);text-align:center;margin-bottom:20px}
+
+/* Nav */
+.nav-bar{background:#0a1120;border-top:2px solid var(--s3);display:flex;justify-content:center;padding:0;margin-top:4px}
+.nav-item{flex:1;max-width:110px;padding:10px 0 12px;text-align:center;cursor:pointer;border:none;background:transparent;color:var(--txt3);font-family:var(--font);border-top:2px solid transparent;margin-top:-2px;transition:color .15s,border-color .15s}
+.nav-item.active-nav{color:var(--ac);border-top-color:var(--ac)}
+.nav-icon{font-size:18px;display:block;margin-bottom:2px}
+.nav-lbl{font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+
+/* Pixel deco corners */
+.px-corner-box{position:relative}
+.px-corner-box::before,.px-corner-box::after{content:'';position:absolute;width:6px;height:6px;background:var(--ac)}
+.px-corner-box::before{top:-2px;left:-2px}
+.px-corner-box::after{bottom:-2px;right:-2px}
+</style>
+
+<div id="stars-burst" class="stars-burst"></div>
+
+<div id="app">
+  <div id="home-screen" class="screen active">
+    <div class="top-bar">
+      <div class="logo"><div class="logo-px"></div>SpeakDate</div>
+      <div class="stat-row">
+        <div class="stat-pill fire">🔥 <span id="streak-n">1</span></div>
+        <div class="stat-pill xp">⚡ <span id="xp-n">0</span></div>
+      </div>
+    </div>
+
+    <div class="mascot-wrap">
+      <canvas id="mascot-cv" class="mascot-canvas" width="120" height="110"></canvas>
+      <div id="bubble" class="speech-bubble" style="display:none"></div>
+    </div>
+
+    <div class="hero px-corner-box">
+      <div class="hero-tag">Today's Mission</div>
+      <div class="hero-sentence" id="hero-txt">Today is Monday, June twenty-seventh, two thousand twenty-six.</div>
+      <div class="hero-sub">完成所有關卡，大聲說出今天完整日期！</div>
+    </div>
+
+    <div class="prog-wrap">
+      <div class="prog-label"><span>PROGRESS</span><span id="home-prog-lbl">0 / 5</span></div>
+      <div class="prog-track"><div class="prog-fill" id="home-prog" style="width:0%"></div></div>
+      <div class="prog-stars" id="prog-stars"></div>
+    </div>
+
+    <div class="mission-list" id="mission-list"></div>
+  </div>
+
+  <div id="lesson-screen" class="screen">
+    <div class="lesson-header">
+      <button class="back-btn" onclick="goHome()">←</button>
+      <div class="lesson-prog-wrap">
+        <div class="lesson-prog-track"><div class="lesson-prog-fill" id="lprog" style="width:0%"></div></div>
+        <div class="step-lbl" id="step-lbl">1 / 1</div>
+      </div>
+    </div>
+    <div id="mascot-lesson-wrap" class="mascot-wrap" style="margin-bottom:8px"></div>
+    <div id="lesson-content"></div>
+  </div>
+</div>
+
+<nav class="nav-bar">
+  <button class="nav-item active-nav" onclick="goHome()"><span class="nav-icon">🏠</span><span class="nav-lbl">Home</span></button>
+  <button class="nav-item" onclick="startMission(4)"><span class="nav-icon">📅</span><span class="nav-lbl">Daily</span></button>
+  <button class="nav-item" onclick="showGuide()"><span class="nav-icon">📖</span><span class="nav-lbl">Guide</span></button>
+</nav>
+
+<script>
+const NOW=new Date(2026,5,27);
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAY_ZH=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+const MONTH_ZH=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const tDay=DAYS[NOW.getDay()],tMonth=MONTHS[NOW.getMonth()],tDate=NOW.getDate(),tYear=NOW.getFullYear();
+
+function ordW(n){const m={1:'first',2:'second',3:'third',4:'fourth',5:'fifth',6:'sixth',7:'seventh',8:'eighth',9:'ninth',10:'tenth',11:'eleventh',12:'twelfth',13:'thirteenth',14:'fourteenth',15:'fifteenth',16:'sixteenth',17:'seventeenth',18:'eighteenth',19:'nineteenth',20:'twentieth',21:'twenty-first',22:'twenty-second',23:'twenty-third',24:'twenty-fourth',25:'twenty-fifth',26:'twenty-sixth',27:'twenty-seventh',28:'twenty-eighth',29:'twenty-ninth',30:'thirtieth',31:'thirty-first'};return m[n]||n+'th';}
+function ordS(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+function yearW(y){return 'two thousand twenty-'+(y===2026?'six':String(y-2000));}
+
+const G={xp:0,streak:1,done:new Set()};
+
+const MISSIONS=[
+  {id:0,icon:'📅',num:'Mission 1',title:"What day is today?",sub:'Days of the week'},
+  {id:1,icon:'🌙',num:'Mission 2',title:'What month is it?',sub:'Twelve months'},
+  {id:2,icon:'🔢',num:'Mission 3',title:"What's today's date?",sub:'Ordinal numbers'},
+  {id:3,icon:'📆',num:'Mission 4',title:'What year is it?',sub:'Saying years aloud'},
+  {id:4,icon:'⭐',num:'Mission 5',title:'Daily Check-in',sub:'Full date challenge'},
+];
+
+const MASCOT_MOODS={idle:'😺',happy:'😸',cheer:'🥳',think:'🤔',listen:'🎧',mic:'🎤',wow:'🤩'};
+let mascotMood='idle';
+let mascotAnim=null;
+
+function drawMascot(canvas,mood){
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const S=4;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=false;
+  const px=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x*S,y*S,w*S,h*S);};
+  const body=[
+    [8,4,4,1,'#38BDF8'],[7,5,6,1,'#38BDF8'],[6,6,8,1,'#38BDF8'],[5,7,10,1,'#38BDF8'],
+    [5,8,10,1,'#38BDF8'],[5,9,10,1,'#38BDF8'],[5,10,10,1,'#38BDF8'],[5,11,10,1,'#38BDF8'],
+    [5,12,10,1,'#1E3A4A'],[5,13,10,1,'#1E3A4A'],
+    [5,14,3,1,'#38BDF8'],[12,14,3,1,'#38BDF8'],
+    [4,15,3,1,'#38BDF8'],[13,15,3,1,'#38BDF8'],
+  ];
+  body.forEach(([x,y,w,h,c])=>px(x,y,w,h,c));
+  px(7,5,1,1,'#7DD3FC');px(12,5,1,1,'#7DD3FC');
+  px(6,4,2,1,'#0EA5E9');px(12,4,2,1,'#0EA5E9');
+  const eyes=mood==='happy'||mood==='cheer'||mood==='wow';
+  const sad=mood==='think';
+  if(eyes){px(7,8,2,1,'#0F172A');px(11,8,2,1,'#0F172A');px(8,9,1,1,'#0F172A');px(11,9,1,1,'#0F172A');}
+  else if(sad){px(7,8,2,1,'#0F172A');px(11,8,2,1,'#0F172A');px(7,9,1,1,'#0F172A');px(12,9,1,1,'#0F172A');}
+  else{px(7,8,2,2,'#0F172A');px(11,8,2,2,'#0F172A');}
+  if(!eyes&&!sad){px(8,8,1,1,'#7DD3FC');px(12,8,1,1,'#7DD3FC');}
+  if(mood==='happy'||mood==='cheer'){px(8,11,4,1,'#0F172A');px(8,12,1,1,'#0F172A');px(11,12,1,1,'#0F172A');}
+  else if(mood==='wow'){px(8,11,4,1,'#0F172A');px(7,12,6,1,'#0F172A');}
+  else{px(8,11,4,1,'#0F172A');}
+  if(mood==='mic'){
+    px(3,8,2,4,'#F472B6');px(2,10,1,1,'#F472B6');px(3,12,3,1,'#F472B6');px(5,13,1,1,'#F472B6');
+  }
+  if(mood==='listen'){
+    px(3,7,1,3,'#FCD34D');px(16,7,1,3,'#FCD34D');
+    px(2,8,1,2,'#FCD34D');px(17,8,1,2,'#FCD34D');
+  }
+  if(mood==='cheer'){
+    px(3,6,1,1,'#FCD34D');px(3,5,1,1,'#FCD34D');px(2,5,1,1,'#FCD34D');
+    px(16,6,1,1,'#FCD34D');px(16,5,1,1,'#FCD34D');px(17,5,1,1,'#FCD34D');
+    px(4,4,1,1,'#F472B6');px(15,4,1,1,'#F472B6');
+  }
+}
+
+function setMascotMood(mood,msg){
+  mascotMood=mood;
+  ['mascot-cv'].forEach(id=>{drawMascot(document.getElementById(id),mood);});
+  const lm=document.querySelector('#mascot-lesson-wrap canvas');
+  if(lm)drawMascot(lm,mood);
+  const bub=document.getElementById('bubble');
+  if(msg&&bub){bub.textContent=msg;bub.style.display='block';clearTimeout(mascotAnim);mascotAnim=setTimeout(()=>bub.style.display='none',2500);}
+}
+
+function setupMascotClick(){
+  const cv=document.getElementById('mascot-cv');
+  if(!cv)return;
+  const msgs=[['idle','哈囉！準備好了嗎？'],['happy','今天一定要開口說！'],['cheer','你超棒的！'],['think','想想看…']];
+  let i=0;
+  cv.onclick=()=>{const[m,t]=msgs[i%msgs.length];setMascotMood(m,t);cv.style.animation='wiggle .4s ease';setTimeout(()=>cv.style.animation='',400);i++;};
+}
+
+function makeMascotCanvas(container,mood){
+  const cv=document.createElement('canvas');
+  cv.width=120;cv.height=110;cv.className='mascot-canvas';cv.style.cursor='pointer';
+  container.innerHTML='';container.appendChild(cv);
+  drawMascot(cv,mood||'idle');
+  cv.onclick=()=>{cv.style.animation='wiggle .4s ease';setTimeout(()=>cv.style.animation='',400);};
+  return cv;
+}
+
+function burstStars(x,y){
+  const el=document.getElementById('stars-burst');
+  el.style.display='block';
+  el.innerHTML='';
+  const icons=['⭐','✨','🌟','💥','🎉'];
+  for(let i=0;i<12;i++){
+    const s=document.createElement('span');
+    s.className='star-particle';
+    s.textContent=icons[i%icons.length];
+    const ang=Math.random()*360;
+    const dist=60+Math.random()*80;
+    const sx=(x||window.innerWidth/2)+Math.cos(ang*Math.PI/180)*dist;
+    const sy=(y||200)+Math.sin(ang*Math.PI/180)*dist;
+    s.style.left=sx+'px';s.style.top=sy+'px';
+    s.style.animationDelay=(i*60)+'ms';
+    el.appendChild(s);
+  }
+  setTimeout(()=>{el.style.display='none';el.innerHTML='';},1200);
+}
+
+function speak(txt,cb){
+  if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=0.82;u.pitch=1;if(cb)u.onend=cb;window.speechSynthesis.speak(u);}
+}
+
+let waveInt=null;
+function startWave(){
+  const bars=document.querySelectorAll('.wbar');
+  waveInt=setInterval(()=>bars.forEach(b=>b.style.height=(Math.random()*14+3)+'px'),90);
+}
+function stopWave(){clearInterval(waveInt);document.querySelectorAll('.wbar').forEach(b=>b.style.height='3px');}
+
+function mockRecord(el,onDone){
+  const mic=document.getElementById('mic-px');
+  const lbl=document.getElementById('speak-lbl');
+  const fb=document.getElementById('speak-fb');
+  if(!mic)return;
+  if(el.dataset.state==='idle'){
+    el.dataset.state='rec';
+    mic.className='mic-px listening';
+    if(lbl)lbl.textContent='聽到了！繼續說…';
+    if(fb)fb.textContent='🎤 錄音中…';
+    setMascotMood('listen','我在聽你說！');
+    startWave();
+    setTimeout(()=>{
+      stopWave();
+      mic.className='mic-px done-mic';
+      if(lbl)lbl.textContent='很棒！再試一次 or 繼續';
+      if(fb)fb.textContent='✅ 說得不錯！';
+      el.dataset.state='done';
+      setMascotMood('happy','說得很好！');
+      burstStars();
+      if(onDone)onDone();
+    },2600);
+  } else if(el.dataset.state==='done'){
+    el.dataset.state='idle';
+    mic.className='mic-px';
+    if(lbl)lbl.textContent='點擊開始錄音';
+    if(fb)fb.textContent='';
+    setMascotMood('idle');
+  }
+}
+
+function waveHTML(){return '<div class="wave-row">'+Array(9).fill('<div class="wbar"></div>').join('')+'</div>';}
+function cornersHTML(){return '<div class="mic-corner tl"></div><div class="mic-corner tr"></div><div class="mic-corner bl"></div><div class="mic-corner br"></div>';}
+function micHTML(label){return`<div class="speak-zone"><div class="mic-outer" data-state="idle" onclick="mockRecord(this)"><div class="mic-px" id="mic-px">${cornersHTML()}🎤</div></div>${waveHTML()}<div class="speak-lbl" id="speak-lbl">${label||'點擊開始錄音'}</div><div class="speak-fb" id="speak-fb"></div></div>`;}
+
+let curMission=-1,curStep=0,steps=[];
+
+function renderHome(){
+  const list=document.getElementById('mission-list');
+  list.innerHTML=MISSIONS.map((m,i)=>{
+    const done=G.done.has(i);
+    const locked=i>0&&!G.done.has(i-1)&&i!==4;
+    const cls=done?'done mcard':locked?'locked mcard':'active-card mcard';
+    const badge=done?'✓':locked?'🔒':'▶';
+    return`<div class="${cls}" onclick="${locked?'':'startMission('+i+')'}" role="button">
+      <div class="mcard-icon"><div class="pixel-dot"></div>${m.icon}</div>
+      <div class="mcard-info">
+        <div class="mcard-num">${m.num}</div>
+        <div class="mcard-title">${m.title}</div>
+        <div class="mcard-sub">${m.sub}</div>
+      </div>
+      <div class="mcard-badge">${badge}</div>
+    </div>`;
+  }).join('');
+  const pct=(G.done.size/5*100);
+  document.getElementById('home-prog').style.width=pct+'%';
+  document.getElementById('home-prog-lbl').textContent=G.done.size+' / 5';
+  document.getElementById('xp-n').textContent=G.xp;
+  document.getElementById('streak-n').textContent=G.streak;
+  const stars=document.getElementById('prog-stars');
+  stars.innerHTML=Array(5).fill(0).map((_,i)=>`<span style="font-size:14px;filter:${G.done.has(i)?'none':'grayscale(1) opacity(.3)'}">${i<G.done.size?'⭐':'☆'}</span>`).join('');
+}
+
+function goHome(){
+  document.getElementById('home-screen').classList.add('active');
+  document.getElementById('lesson-screen').classList.remove('active');
+  setMascotMood('idle');
+  renderHome();
+}
+
+function startMission(id){
+  curMission=id;curStep=0;
+  document.getElementById('home-screen').classList.remove('active');
+  document.getElementById('lesson-screen').classList.add('active');
+  const lw=document.getElementById('mascot-lesson-wrap');
+  makeMascotCanvas(lw,'idle');
+  buildSteps(id);
+  renderStep();
+}
+
+function buildSteps(id){
+  if(id===0)steps=stepsDay();
+  else if(id===1)steps=stepsMonth();
+  else if(id===2)steps=stepsDate();
+  else if(id===3)steps=stepsYear();
+  else steps=stepsCheckin();
+}
+
+function renderStep(){
+  const total=steps.length;
+  document.getElementById('lprog').style.width=((curStep/total)*100)+'%';
+  document.getElementById('step-lbl').textContent=(curStep+1)+' / '+total;
+  document.getElementById('lesson-content').innerHTML=steps[curStep]();
+  document.querySelectorAll('[data-speak]').forEach(el=>{
+    el.addEventListener('click',function(){
+      this.classList.add('playing');
+      setMascotMood('listen');
+      speak(this.dataset.speak,()=>{this.classList.remove('playing');setMascotMood('idle');});
+    });
+  });
+  document.querySelectorAll('[data-wc]').forEach(el=>{
+    el.addEventListener('click',function(){
+      document.querySelectorAll('[data-wc]').forEach(e=>e.classList.remove('selected'));
+      this.classList.add('selected');
+      setMascotMood('listen');
+      speak(this.dataset.wc,()=>setMascotMood('happy','讀得很好！'));
+    });
+  });
+}
+
+function next(){
+  curStep++;
+  if(curStep>=steps.length)complete();
+  else{renderStep();window.scrollTo(0,0);}
+}
+
+function complete(){
+  const xp=curMission===4?100:50;
+  G.done.add(curMission);G.xp+=xp;
+  setMascotMood('cheer','任務完成！🎉');
+  burstStars();
+  document.getElementById('lesson-content').innerHTML=`
+    <div class="completion">
+      <span class="completion-art">🎉</span>
+      <div class="completion-title">任務完成！</div>
+      <div class="completion-sub">${MISSIONS[curMission].title}</div>
+      <div style="margin-bottom:16px"><span class="xp-pop">+${xp} XP 獲得！⚡</span></div>
+      <button class="btn btn-ok" onclick="goHome()">← 回到首頁</button>
+      ${curMission<4?`<button class="btn btn-sec" onclick="startMission(${curMission+1})">下一關 →</button>`:''}
+    </div>`;
+}
+
+function stepsDay(){
+  const days=DAYS.map((d,i)=>({en:d,zh:DAY_ZH[i]}));
+  return[
+    ()=>`<div class="scard px-corner-box">
+      <div class="scard-tag">Question</div>
+      <div class="scard-sentence">What day is today?</div>
+      <div class="scard-zh">今天是星期幾？</div>
+      <button class="listen-btn" data-speak="What day is today?">🎧 聽問題</button>
+      <div class="scard-hint">今天是 <strong style="color:var(--ac)">${tDay}</strong>！先學會七個星期的說法。</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">開始學習 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Days of the Week</div>
+      <div class="scard-hint" style="margin-bottom:10px">點擊卡片聽發音 👇</div>
+      <div class="wgrid">${days.map(d=>`<div class="wchip" data-wc="${d.en}"><div class="wchip-ping"></div><div class="en">${d.en}</div><div class="zh">${d.zh}</div></div>`).join('')}</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">我記住了！→</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Listen & Repeat</div>
+      <div class="scard-sentence">${tDay}</div>
+      <div class="scard-zh">${DAY_ZH[NOW.getDay()]} — 今天</div>
+      <button class="listen-btn" data-speak="${tDay}">🎧 聽一次</button>
+      <button class="listen-btn" data-speak="${tDay}">🐢 慢速再聽</button>
+    </div>
+    ${micHTML(`跟著說：「${tDay}」`)}
+    <button class="btn btn-primary" onclick="next()">練習回答 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Speak Up</div>
+      <div class="scard-sentence">Today is ${tDay}.</div>
+      <div class="scard-zh">今天是${DAY_ZH[NOW.getDay()]}。</div>
+      <button class="listen-btn" data-speak="Today is ${tDay}.">🎧 聽完整答案</button>
+    </div>
+    ${micHTML('說出完整句子！')}
+    <button class="btn btn-ok" id="done-btn" style="display:none" onclick="next()">✓ 完成 Mission 1！</button>
+    <button class="btn btn-sec" onclick="speak('Today is ${tDay}.')">再聽一次</button>
+    <script>
+    (function(){
+      const mo=document.querySelector('.mic-outer');
+      if(mo){const orig=mo.onclick;mo.onclick=function(){orig&&orig.call(this);setTimeout(()=>{const b=document.getElementById('done-btn');if(b)b.style.display='block';},3000);};}
+    })();
+    <\/script>`,
+  ];
+}
+
+function stepsMonth(){
+  const months=MONTHS.map((m,i)=>({en:m,zh:MONTH_ZH[i]}));
+  return[
+    ()=>`<div class="scard px-corner-box">
+      <div class="scard-tag">Question</div>
+      <div class="scard-sentence">What month is it?</div>
+      <div class="scard-zh">現在是幾月？</div>
+      <button class="listen-btn" data-speak="What month is it?">🎧 聽問題</button>
+      <div class="scard-hint">現在是 <strong style="color:var(--ac)">${tMonth}</strong>！一起學十二個月份。</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">開始 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Twelve Months</div>
+      <div class="wgrid" style="grid-template-columns:repeat(auto-fit,minmax(100px,1fr))">${months.map(m=>`<div class="wchip" data-wc="${m.en}"><div class="wchip-ping"></div><div class="en" style="font-size:12px">${m.en}</div><div class="zh">${m.zh}</div></div>`).join('')}</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">記住了！→</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Practice</div>
+      <div class="scard-sentence">${tMonth}</div>
+      <div class="scard-zh">${MONTH_ZH[NOW.getMonth()]} / 第${NOW.getMonth()+1}個月</div>
+      <button class="listen-btn" data-speak="${tMonth}">🎧 聽發音</button>
+    </div>
+    ${micHTML(`說出：「${tMonth}」`)}
+    <button class="btn btn-primary" onclick="next()">下一步 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Full Answer</div>
+      <div class="scard-sentence">It's ${tMonth}.</div>
+      <div class="scard-zh">現在是${MONTH_ZH[NOW.getMonth()]}。</div>
+      <button class="listen-btn" data-speak="It's ${tMonth}.">🎧 聽完整答案</button>
+    </div>
+    ${micHTML('大聲說出來！')}
+    <button class="btn btn-ok" id="done-btn" style="display:none" onclick="next()">✓ 完成 Mission 2！</button>
+    <script>(function(){const mo=document.querySelector('.mic-outer');if(mo){const orig=mo.onclick;mo.onclick=function(){orig&&orig.call(this);setTimeout(()=>{const b=document.getElementById('done-btn');if(b)b.style.display='block';},3000);};}})();<\/script>`,
+  ];
+}
+
+function stepsDate(){
+  const key=[1,2,3,11,13,20,21,22,23,27,30,31];
+  return[
+    ()=>`<div class="scard px-corner-box">
+      <div class="scard-tag">Question</div>
+      <div class="scard-sentence">What's today's date?</div>
+      <div class="scard-zh">今天幾號？</div>
+      <button class="listen-btn" data-speak="What's today's date?">🎧 聽問題</button>
+      <div class="scard-hint">日期用 <strong style="color:var(--pink)">Ordinal Numbers</strong> 序數！不是 27，而是 <strong style="color:var(--ac)">twenty-seventh</strong> ✨</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">學序數 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Ordinal Numbers</div>
+      <div class="scard-hint" style="margin-bottom:10px">點擊聽發音！注意不規則變化 🔊</div>
+      <div class="ord-grid">${key.map(n=>`<div class="ord-item" onclick="speak('${ordW(n)}');setMascotMood('listen')"><div class="ord-n">${ordS(n)}</div><div class="ord-w">${ordW(n)}</div><div class="ord-zh">第${n}天</div></div>`).join('')}</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">練習今天的日期 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Today</div>
+      <div class="scard-sentence">${ordS(tDate)} → ${ordW(tDate)}</div>
+      <div class="scard-zh">今天 ${tDate} 號</div>
+      <button class="listen-btn" data-speak="${ordW(tDate)}">🎧 聽：「${ordW(tDate)}」</button>
+    </div>
+    ${micHTML(`說出：「${ordW(tDate)}」`)}
+    <button class="btn btn-primary" onclick="next()">下一步 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Full Answer</div>
+      <div class="scard-sentence">Today is ${tMonth} ${ordW(tDate)}.</div>
+      <div class="scard-zh">今天是${MONTH_ZH[NOW.getMonth()]}${tDate}號。</div>
+      <button class="listen-btn" data-speak="Today is ${tMonth} ${ordW(tDate)}.">🎧 聽完整答案</button>
+    </div>
+    ${micHTML('說出完整日期！')}
+    <button class="btn btn-ok" id="done-btn" style="display:none" onclick="next()">✓ 完成 Mission 3！</button>
+    <script>(function(){const mo=document.querySelector('.mic-outer');if(mo){const orig=mo.onclick;mo.onclick=function(){orig&&orig.call(this);setTimeout(()=>{const b=document.getElementById('done-btn');if(b)b.style.display='block';},3000);};}})();<\/script>`,
+  ];
+}
+
+function stepsYear(){
+  const yw=yearWord2026();
+  return[
+    ()=>`<div class="scard px-corner-box">
+      <div class="scard-tag">Question</div>
+      <div class="scard-sentence">What year is it?</div>
+      <div class="scard-zh">今年是哪一年？</div>
+      <button class="listen-btn" data-speak="What year is it?">🎧 聽問題</button>
+      <div class="scard-hint">年份有特別說法！一起來學。</div>
+    </div>
+    <button class="btn btn-primary" onclick="next()">學說法 →</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">How to say years</div>
+      <div style="margin-bottom:14px">
+        <div style="background:var(--s2);border:2px solid var(--s3);padding:12px;margin-bottom:8px">
+          <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--txt3);margin-bottom:6px">2000 年代 → "two thousand + ..."</div>
+          <div>${['two thousand one','two thousand ten','two thousand twenty-six'].map(t=>`<span class="ans-chip" onclick="speak('${t}')" style="cursor:pointer">${t}</span>`).join('')}</div>
+        </div>
+        <div style="background:var(--s2);border:2px solid var(--s3);padding:12px">
+          <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--txt3);margin-bottom:6px">1900 年代 → 分兩段說</div>
+          <span class="ans-chip" style="border-color:var(--txt3);color:var(--txt2)" onclick="speak('nineteen ninety nine')" style="cursor:pointer">nineteen ninety-nine (1999)</span>
+        </div>
+      </div>
+      <button class="listen-btn" data-speak="${yw}">🎧 聽：「${yw}」</button>
+    </div>
+    <button class="btn btn-primary" onclick="next()">練習！→</button>`,
+
+    ()=>`<div class="scard">
+      <div class="scard-tag">Say it!</div>
+      <div class="scard-sentence">${tYear}</div>
+      <div class="scard-sentence" style="font-size:17px;color:var(--ac);margin-top:4px">${yw}</div>
+      <button class="listen-btn" data-speak="${yw}">🎧 聽發音</button>
+    </div>
+    ${micHTML(`說出：「${yw}」`)}
+    <button class="btn btn-ok" id="done-btn" style="display:none" onclick="next()">✓ 完成 Mission 4！</button>
+    <script>(function(){const mo=document.querySelector('.mic-outer');if(mo){const orig=mo.onclick;mo.onclick=function(){orig&&orig.call(this);setTimeout(()=>{const b=document.getElementById('done-btn');if(b)b.style.display='block';},3000);};}})();<\/script>`,
+  ];
+}
+
+function yearWord2026(){return 'two thousand twenty-six';}
+
+function stepsCheckin(){
+  const yw=yearWord2026();
+  const full=`Today is ${tDay}, ${tMonth} ${ordW(tDate)}, ${yw}.`;
+  const qs=[
+    {q:"What day is today?",hint:`Today is ${tDay}.`,zh:'今天是星期幾？',sp:`Today is ${tDay}.`},
+    {q:"What month is it?",hint:`It's ${tMonth}.`,zh:'現在是幾月？',sp:`It's ${tMonth}.`},
+    {q:"What's today's date?",hint:`Today is ${tMonth} ${ordW(tDate)}.`,zh:'今天幾號？',sp:`Today is ${tMonth} ${ordW(tDate)}.`},
+    {q:"What year is it?",hint:`It's ${yw}.`,zh:'今年是幾年？',sp:`It's ${yw}.`},
+  ];
+  const ss=qs.map((qo,qi)=>()=>`
+    <div class="scard px-corner-box">
+      <div class="scard-tag">Q${qi+1} of 4</div>
+      <div class="ci-q">${qo.q}</div>
+      <div style="font-size:11px;color:var(--txt3);text-align:center;margin-bottom:14px">${qo.zh}</div>
+      <button class="listen-btn" data-speak="${qo.q}">🎧 聽問題</button>
+    </div>
+    ${micHTML('大聲回答！')}
+    <div id="hint-box" style="display:none;background:#0c1e30;border:2px solid var(--ac);padding:14px;text-align:center;margin-bottom:10px">
+      <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--txt3);margin-bottom:6px">參考答案</div>
+      <div style="font-size:16px;font-weight:800;color:var(--ac);margin-bottom:8px">${qo.hint}</div>
+      <button class="listen-btn" data-speak="${qo.sp}" style="margin-bottom:0">🎧 聽參考答案</button>
+    </div>
+    <button class="btn btn-primary" id="done-btn" style="display:none" onclick="next()">${qi<3?'下一題 →':'最終挑戰 →'}</button>
+    <script>(function(){const mo=document.querySelector('.mic-outer');if(mo){const orig=mo.onclick;mo.onclick=function(){orig&&orig.call(this);setTimeout(()=>{const h=document.getElementById('hint-box');const b=document.getElementById('done-btn');if(h)h.style.display='block';if(b)b.style.display='block';},3000);};}})();<\/script>`);
+
+  ss.push(()=>`
+    <div class="scard px-corner-box">
+      <div class="scard-tag">Grand Finale</div>
+      <div style="font-size:14px;color:var(--txt2);text-align:center;margin-bottom:12px">用 <strong style="color:var(--ac)">一句話</strong> 說出完整日期！</div>
+      <div class="final-box"><div class="final-txt">${full}</div></div>
+      <button class="listen-btn" data-speak="${full}">🎧 聽完整句子</button>
+    </div>
+    ${micHTML('說出完整句子！加油！')}
+    <button class="btn btn-ok" id="done-btn" style="display:none" onclick="next()">🎉 我說出來了！</button>
+    <script>(function(){const mo=document.querySelector('.mic-outer');if(mo){const orig=mo.onclick;mo.onclick=function(){orig&&orig.call(this);setTimeout(()=>{const b=document.getElementById('done-btn');if(b)b.style.display='block';},3200);};}})();<\/script>`);
+  return ss;
+}
+
+function showGuide(){
+  const yw=yearWord2026();
+  document.getElementById('home-screen').classList.remove('active');
+  document.getElementById('lesson-screen').classList.add('active');
+  const lw=document.getElementById('mascot-lesson-wrap');
+  makeMascotCanvas(lw,'think');
+  document.getElementById('lprog').style.width='100%';
+  document.getElementById('step-lbl').textContent='Guide';
+  document.getElementById('lesson-content').innerHTML=`
+    <div class="scard">
+      <div class="scard-tag">About SpeakDate</div>
+      <div class="final-box"><div class="final-txt">Today is ${tDay}, ${tMonth} ${ordW(tDate)}, ${yw}.</div></div>
+      <div style="font-size:12px;color:var(--txt2);line-height:1.8;margin-top:12px">
+        每個 Mission：<br>
+        🎧 聽 → 📚 學 → 🔁 跟讀 → 🎤 開口說<br><br>
+        完成 5 個 Mission，就能說出今天完整日期！
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="goHome()">← 回首頁</button>`;
+}
+
+drawMascot(document.getElementById('mascot-cv'),'idle');
+setupMascotClick();
+renderHome();
+
+setTimeout(()=>{
+  const bub=document.getElementById('bubble');
+  if(bub){bub.textContent='點我打招呼！';bub.style.display='block';}
+},800);
+</script>
